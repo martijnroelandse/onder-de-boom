@@ -1,0 +1,253 @@
+<!doctype html><html lang="nl"><meta charset=utf-8><meta name=referrer content=no-referrer><meta name=robots content=noindex><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Onder de boom · Verlanglijstjes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf5e9;color:#163f35;font:16px/1.5 system-ui}main,header{width:min(94%,940px);margin:auto}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding:18px 0}strong{font: bold 23px Georgia}button,input,select{font:inherit;border:1px solid #dedacc;background:white;padding:11px 15px;border-radius:13px;color:inherit;min-width:0}button,select{cursor:pointer}button:hover{border-color:#a32634}button:disabled{opacity:.6;cursor:default}section{background:radial-gradient(#ffffff44 1px,transparent 1.6px) 0 0/47px 43px,#103e33;color:#fff7dc;border-radius:26px;position:relative;padding:38px 5%;overflow:hidden}h1,h2{font:normal clamp(36px,5.6vw,62px)/1.07 Georgia;margin:10px 0;letter-spacing:-.04em}h2{font-size:34px}small{color:#f4cd83;letter-spacing:3px;font-weight:bold}svg{position:absolute;height:95%;max-width:26%;right:3%;bottom:0}nav{margin:22px 0}nav button{flex:1;font-weight:600}.on{background:#164938;color:white}.red{background:#aa283a;color:white;border:0;font-weight:bold}article,form,#empty{background:#fffefa;border:1px solid #ebe4d6;border-radius:21px;padding:18px}form{margin:16px 0}input{flex:1;width:100%}.row{margin:10px 0}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;margin:20px auto}article{display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}article img{width:100%;height:220px;object-fit:contain;cursor:zoom-in}article b{margin-top:auto}a{color:#9e2433}#empty{text-align:center;padding:35px}dialog{border:none;border-radius:22px;color:inherit;max-width:94vw}dialog::backdrop{background:#09291fbb}dialog button{display:block;width:100%;margin:7px auto}#full{max-width:84vw;max-height:78vh}#drafts img{width:75px;height:75px;object-fit:contain}#drafts input{flex-basis:130px}#msg{color:#9e2433}footer{text-align:center;padding:25px;color:#516960}
+@media(max-width:680px){svg{width:31%;right:1%}section{padding:25px 4%}section h1{max-width:65%}nav{gap:5px}nav button{padding:10px 8px;font-size:14px}strong{font-size:19px}small{font-size:10px}}
+[hidden]{display:none!important}
+#choose{max-width:480px;margin:24px auto;text-align:center;padding:24px}
+#people,#login:not([hidden]){display:grid;gap:10px}
+#people button{background:#164938;color:white;font-weight:bold}
+#people button:hover{background:#aa283a}
+#login{border:none;padding:0}
+#error{color:#aa283a}
+</style>
+<header><strong>✳ Onder de boom</strong><button id=switcher hidden>Wissel van persoon</button></header>
+<main><section><small>✦ &nbsp; KERST MET ONS VIJF</small><h1>Onze verlanglijstjes</h1>
+<svg viewBox="0 0 245 190" aria-hidden="true">
+<path fill="#edbd64" d="M126 1l5 13 14 1-11 9 4 14-12-8-13 8 4-14-11-9 14-1zM31 49q3 15 13 16-11 2-13 15-2-13-13-15 11-2 13-16M210 24q2 12 11 13-9 2-11 13-2-11-11-13 9-1 11-13"/>
+<path fill="#659576" d="M126 29L80 89h18l-37 47h21l-40 54h166l-40-54h21l-37-47h18Z"/>
+<path stroke="#ffe0a2" stroke-width="4" fill="none" stroke-dasharray="1 13" stroke-linecap="round" d="M91 77Q118 95 158 73M76 117Q129 144 177 112"/>
+<path fill="#c33842" d="M12 134h82v56H12z"/><path fill="#ffda91" d="M148 149h85v41h-85Z"/>
+<g fill="none" stroke="#ffda91" stroke-width="6"><path d="M53 190v-56c-55-3-21-46 0 0 19-46 56-3 0 0M12 153h82"/><path stroke="#b62938" d="M190 190v-41c-52-5-17-40 0 0 18-40 51-5 0 0M148 165h85"/></g></svg></section>
+<article id=choose><h2>Wie ben jij?</h2><div id=people>Even geduld…</div>
+<form id=login hidden><h2 id=welcome></h2>
+<input id=username autocomplete=username readonly aria-label="Naam">
+<p id=hint></p>
+<input id=password type=password minlength=4 maxlength=128 required placeholder="Wachtwoord">
+<input id=repeat type=password autocomplete=new-password placeholder="Herhaal je wachtwoord">
+<button class=red id=enter></button><button type=button id=back>Andere naam kiezen</button>
+</form><div role=alert id=error></div></article><nav hidden></nav><h2 id=heading></h2>
+<form id=wishes hidden>
+<div class=row><input id=link placeholder="Plak een productlink" aria-label="Productlink"><button type=button id=fetcher>Ophalen</button></div>
+<div class=row><button type=button id=gallery>▧ Kies foto’s</button><button type=button id=camera>◎ Maak foto</button></div>
+<input hidden id=files type=file multiple accept="image/*"><input hidden id=snap type=file accept="image/*" capture=environment>
+<div id=drafts></div><button class=red id=save>Wens toevoegen</button>
+</form>
+<div role=status id=msg></div><div id=list></div>
+<footer>✦ &nbsp; Op je eigen lijst blijft het een verrassing. &nbsp; ✦</footer></main>
+<dialog id=zoom><img id=full><button onclick="this.parentNode.close()">Sluiten</button></dialog>
+<script type=module>
+const $=s=>document.querySelector(s), form=$('#wishes'),link=$('#link'),msg=$('#msg')
+let me,owner,items=[],drafts=[{}],busy=false,seq=0
+const family=location.hash.slice(1)
+const endpoint='https://onder-de-boom-wensen-7k4p.martijn-roelandse.chatgpt.site/family'
+const sessionKey='kerst2026'
+const request=data=>fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,family,token:sessionStorage.getItem(sessionKey)}),signal:AbortSignal.timeout(25000)})
+const photos=new Map()
+async function picture(id){
+ if(!photos.has(id))photos.set(id,request({action:'photo',me,id}).then(async r=>{
+  if(!r.ok)throw Error()
+  return URL.createObjectURL(await r.blob())
+ }))
+ return photos.get(id)
+}
+let names=[]
+function el(tag,text,fn){
+ const e=document.createElement(tag)
+ e.textContent=text||''
+ if(fn){e.type='button';e.onclick=fn}
+ return e
+}
+async function api(action,data={}){
+ const n=++seq
+ const r=await request({me,action,...data})
+ if(r.status===401){location.reload();return}
+ if(!r.ok)throw Error(r.status===409?'Deze wens is al gewijzigd.':'Geen verbinding of ongeldige invoer.')
+ const value=await r.json()
+ if(action==='preview')return value
+ if(n===seq&&JSON.stringify(items)!==JSON.stringify(value)){items=value;render()}
+}
+async function run(fn){
+ if(busy)return
+ busy=true;msg.textContent='Even geduld…'
+ document.querySelectorAll('main form button,main form input,#switcher').forEach(e=>e.disabled=true)
+ try{msg.textContent=await fn()||''}catch(e){msg.textContent=e.message}
+ finally{busy=false;document.querySelectorAll('main form button,main form input,#switcher').forEach(e=>e.disabled=false)}
+}
+const login=$('#login'),pass=$('#password'),repeat=$('#repeat'),error=$('#error')
+async function auth(action,data={}){
+ const response=await request({action,...data})
+ if(!response.ok)throw Error(({401:'Dit wachtwoord klopt niet.',409:'Deze naam heeft al een wachtwoord. Vernieuw de pagina.',429:'Te vaak geprobeerd. Wacht een minuut.'})[response.status]||'Gebruik minimaal vier tekens.')
+ const result=await response.json()
+ if(result.token)sessionStorage.setItem(sessionKey,result.token)
+ if(action==='logout')sessionStorage.removeItem(sessionKey)
+ return result
+}
+function identify(registered){
+ for(const button of $('#people').children){
+  button.onclick=()=>{
+   const name=button.textContent
+   $('#choose > h2').hidden=true
+   $('#welcome').textContent='Hallo '+name+'!'
+   const first=!registered.includes(name)
+   login.reset()
+   $('#username').value=name
+   $('#hint').textContent=first?'Kies een wachtwoord van minstens vier tekens. Een pincode mag ook.':'Vul je wachtwoord in.'
+   pass.autocomplete=first?'new-password':'current-password'
+   repeat.hidden=!first
+   repeat.required=first
+   $('#enter').textContent=first?'Wachtwoord opslaan':'Aanmelden'
+   $('#people').hidden=true
+   login.hidden=false
+   pass.focus()
+  }
+ }
+ $('#back').onclick=()=>{$('#choose > h2').hidden=false;login.hidden=true;$('#people').hidden=false;error.textContent=''}
+ login.onsubmit=async e=>{
+  e.preventDefault()
+  if(!repeat.hidden&&repeat.value!==pass.value){error.textContent='De wachtwoorden verschillen.';return}
+  $('#enter').disabled=true
+  try{
+   await auth(repeat.hidden?'login':'register',{name:$('#username').value,password:pass.value})
+   location.reload()
+  }catch(err){error.textContent=err.message;$('#enter').disabled=false}
+ }
+ $('#choose').hidden=false
+}
+$('#switcher').onclick=async()=>{try{await auth('logout');location.reload()}catch{msg.textContent='Uitloggen mislukt. Probeer opnieuw.'}}
+function render(){
+ const mine=owner===me
+ for(const b of $('nav').children)b.className=b.textContent===owner?'on':''
+ $('#heading').textContent=mine?'Mijn lijstje':'Lijstje van '+owner
+ form.hidden=!mine
+ const list=$('#list');list.replaceChildren()
+ for(const w of items.filter(w=>w.owner===owner)){
+  const card=el('article')
+  if(w.image){
+   const img=el('img');picture(w.id).then(src=>img.src=src).catch(()=>photos.delete(w.id));img.alt=w.title||'Cadeau'
+   img.onclick=()=>{$('#full').src=img.src;$('#zoom').showModal()}
+   card.append(img)
+  }
+  if(w.title)card.append(el('strong',w.title))
+  if(w.price)card.append(el('span','Richtprijs · '+w.price))
+  if(w.link){const a=el('a','Bekijk bij de winkel ↗');a.href=w.link;a.target='_blank';a.rel='noreferrer';card.append(a)}
+  const action=kind=>run(()=>api(kind,{id:w.id}))
+  if(mine)card.append(el('button','Verwijderen',()=>confirm('Wens verwijderen?')&&action('remove')))
+  else if(w.buyer){
+   card.append(el('b','✓ Gekocht door '+w.buyer))
+   if(w.buyer===me)card.append(el('button','Ongedaan maken',()=>action('undo')))
+  }else{const b=el('button','□ Markeer als gekocht',()=>action('buy'));b.className='on';card.append(b)}
+  list.append(card)
+ }
+ if(!list.children.length){const empty=el('div',mine?'Nog geen wensen. Kies één of meer foto’s of typ je eerste wens.':owner+' heeft nog geen wensen toegevoegd.');empty.id='empty';list.append(empty)}
+}
+function edit(){
+ const area=$('#drafts');area.replaceChildren()
+ drafts.forEach((d,i)=>{
+  const row=el('div');row.className='row'
+  if(d.photo){const img=el('img');img.src=d.photo;row.append(img)}
+  for(const key of ['title','price']){
+   const input=el('input');input.placeholder=key==='title'?'Wat wens je?':'Richtprijs (optioneel)'
+   input.maxLength=key==='title'?160:40;input.value=d[key]||'';input.oninput=()=>d[key]=input.value;row.append(input)
+  }
+  if(d.photo)row.append(el('button','×',()=>{if(drafts.length===1)delete d.photo;else drafts.splice(i,1);edit()}))
+  area.append(row)
+ })
+ $('#save').textContent=drafts.length===1?'＋ Wens toevoegen':drafts.length+' wensen toevoegen'
+}
+async function resize(src){
+ const img=new Image();img.src=src;await img.decode()
+ const c=el('canvas'),s=Math.min(1,1400/Math.max(img.width,img.height))
+ c.width=img.width*s;c.height=img.height*s
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height)
+ return c.toDataURL('image/jpeg',.84)
+}
+for(const [button,field] of [['gallery','files'],['camera','snap']]){
+ const input=$('#'+field)
+ $('#'+button).onclick=()=>input.click()
+ input.onchange=()=>run(async()=>{
+  let failed=0
+  for(const f of input.files){
+   const src=URL.createObjectURL(f)
+   try{
+    const photo=await resize(src)
+    if(!drafts[0].photo)drafts[0].photo=photo
+    else drafts.push({photo})
+   }catch{failed++}finally{URL.revokeObjectURL(src)}
+  }
+  input.value='';edit()
+  return failed?failed+' foto’s konden niet worden gelezen. Probeer JPG.':''
+ })
+}
+function url(){
+ let l=link.value.trim()
+ if(!l)return ''
+ const shared=l.match(/https:\/\/(?:link|www)\.marktplaats\.nl\/m(\d+)\b/i)
+ if(shared)return 'https://www.marktplaats.nl/m'+shared[1]
+ if(!l.includes('://'))l='https://'+l
+ const u=new URL(l)
+ if(u.protocol!=='https:')throw Error('Gebruik een https-link.')
+ return u.href
+}
+let checked=''
+async function lookup(l){
+ if(!l)return 'Plak eerst een link.'
+ const d=drafts[0]
+ checked=l
+ try{
+  const p=await api('preview',{link:l})
+  if(new URL(l).hostname==='www.marktplaats.nl'){
+   p.title=p.title.replace(/ *\(m[0-9]+\).*$/,'')
+   if(/^[0-9.]+ EUR$/.test(p.price))p.price='€ '+Number.parseFloat(p.price).toLocaleString('nl-NL')
+  }
+  const photo=p.photo?await resize(p.photo).catch(()=>null):null
+  for(const key of ['title','price','photo']){
+   if(!d[key]||d[key]===d.auto?.[key])d[key]=({photo,title:p.title,price:p.price})[key]
+  }
+  d.auto={photo,title:p.title,price:p.price}
+  edit()
+  link.value=l
+  return 'Controleer de gegevens en klik op Wens toevoegen om op te slaan.'
+ }catch{return 'Ophalen lukt niet. Vul zelf gegevens in of klik opnieuw op Wens toevoegen om de link te bewaren.'}
+}
+$('#fetcher').onclick=()=>run(()=>lookup(url()))
+link.addEventListener('paste',()=>setTimeout(()=>{
+ if(!busy&&link.value.trim())run(()=>lookup(url()))
+},0))
+form.onsubmit=e=>{
+ e.preventDefault()
+ run(async()=>{
+  const current=url()
+  if(current&&current!==checked)return lookup(current)
+  while(drafts.length){
+   const d=drafts[0],l=url()
+   const title=d.title?.trim()||(l?new URL(l).hostname:'')
+   if(!title&&!d.photo)return 'Voeg een foto, link of omschrijving toe.'
+   await api('add',{title,link:l,price:d.price||'',photo:d.photo?.split(',')[1]})
+   drafts.shift();link.value='';checked='';edit()
+  }
+  drafts=[{}];edit()
+  return 'Toegevoegd aan je lijstje!'
+ })
+}
+const status=await auth('status').catch(()=>{
+ $('#people').textContent=''
+ error.textContent=family?'Verbinden lukt niet. Controleer de gezinslink of probeer het opnieuw.':'Open de volledige uitnodigingslink van je gezin.'
+ return {}
+})
+names=status.names||[]
+$('#people').replaceChildren(...names.map(name=>el('button',name)))
+for(const name of names){
+ $('nav').append(el('button',name,()=>{if(!busy){owner=name;msg.textContent='';render()}}))
+}
+me=owner=status.me
+if(!me){if(status.registered)identify(status.registered)}
+else{
+ $('#choose').hidden=true
+ $('nav').hidden=false
+ $('#switcher').hidden=false
+ $('#switcher').textContent=me+' · Uitloggen en wisselen'
+ edit();render();run(()=>api('list'))
+ setInterval(()=>{if(!busy&&!document.hidden)api('list').catch(()=>msg.textContent='Lijst kon niet worden vernieuwd.')},5000)
+}
+</script></html>
