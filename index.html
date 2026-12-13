@@ -131,6 +131,7 @@ function render(){
   if(w.title)card.append(el('strong',w.title))
   if(w.price)card.append(el('span','Richtprijs · '+w.price))
   if(w.link){const a=el('a','Bekijk bij de winkel ↗');a.href=w.link;a.target='_blank';a.rel='noreferrer';card.append(a)}
+  if(w.link&&(!w.price||!w.image))card.append(searchLink(w.title,w.link))
   const action=kind=>run(()=>api(kind,{id:w.id}))
   if(mine)card.append(el('button','Verwijderen',()=>confirm('Wens verwijderen?')&&action('remove')))
   else if(w.buyer){
@@ -152,6 +153,11 @@ function edit(){
   }
   if(d.photo)row.append(el('button','×',()=>{if(drafts.length===1)delete d.photo;else drafts.splice(i,1);edit()}))
   area.append(row)
+  if(i===0&&checked&&(!d.price||!d.photo)){
+   const a=searchLink(d.title||inferredTitle(checked),checked)
+   a.onclick=()=>{a.href=searchLink(d.title||inferredTitle(checked),checked).href}
+   area.append(a)
+  }
  })
  $('#save').textContent=drafts.length===1?'＋ Wens toevoegen':drafts.length+' wensen toevoegen'
 }
@@ -186,29 +192,64 @@ function url(){
  if(shared)return 'https://www.marktplaats.nl/m'+shared[1]
  if(!l.includes('://'))l='https://'+l
  const u=new URL(l)
+ if(u.protocol==='http:')u.protocol='https:'
  if(u.protocol!=='https:')throw Error('Gebruik een https-link.')
  return u.href
+}
+function inferredTitle(link){
+ const u=new URL(link),shop=u.hostname.replace(/^www\./,'')
+ const parts=u.pathname.split('/').filter(Boolean).map(s=>{
+  try{return decodeURIComponent(s)}catch{return s}
+ }).map(s=>s.replace(/\.(?:html?|aspx?|php)$/i,''))
+ const slug=parts.filter(s=>/\p{L}/u.test(s)&&!/^(?:[a-z]{1,2}|nl-nl|en-us|product[s]?|artikel|detail|shop|store|item|index|catalog|view)$/i.test(s))
+ const query=['title','name','productName','keyword','search','q'].map(k=>u.searchParams.get(k)).find(Boolean)
+ let label=(slug.reverse().sort((a,b)=>Number(/[-_]/.test(b))-Number(/[-_]/.test(a)))[0]||query||'')
+ label=label.replace(/[-_+]+/g,' ').replace(/\s+/g,' ').trim()
+ if(/^lego\b/i.test(label)){
+  const model=label.match(/\b\d{5,6}$/)?.[0]
+  label=label.replace(/\s+(?:auto )?speelgoed voor kinderen.*$/i,'').replace(/\s+\d{5,6}$/,'')
+  label=label.replace(/\b\w/g,x=>x.toUpperCase()).replace(/^Lego\b/i,'LEGO')
+  if(model)label+=' – '+model
+ }
+ if(!label||/^(?:m?\d+|[a-f0-9]{12,})$/i.test(label)){
+  const id=parts.at(-1)||u.searchParams.get('id')
+  label=shop+(id?' · '+id:'')
+ }
+ return (label.charAt(0).toUpperCase()+label.slice(1)).slice(0,160)
+}
+function searchLink(title,link){
+ const a=el('a','Zoek bij andere winkels ↗')
+ const model=/\blego\b/i.test(title)&&title.match(/\b\d{5,6}\b/)?.[0]
+ const site=new URL(link).hostname.replace(/^www\./,'')
+ a.href='https://www.google.nl/search?q='+encodeURIComponent((model?'LEGO '+model:title)+' -site:'+site)
+ a.target='_blank';a.rel='noreferrer'
+ return a
 }
 let checked=''
 async function lookup(l){
  if(!l)return 'Plak eerst een link.'
- const d=drafts[0]
+ const d=drafts[0],fallback=inferredTitle(l)
  checked=l
- try{
-  const p=await api('preview',{link:l})
-  if(new URL(l).hostname==='www.marktplaats.nl'){
-   p.title=p.title.replace(/ *\(m[0-9]+\).*$/,'')
-   if(/^[0-9.]+ EUR$/.test(p.price))p.price='€ '+Number.parseFloat(p.price).toLocaleString('nl-NL')
-  }
-  const photo=p.photo?await resize(p.photo).catch(()=>null):null
+ function apply(auto){
   for(const key of ['title','price','photo']){
-   if(!d[key]||d[key]===d.auto?.[key])d[key]=({photo,title:p.title,price:p.price})[key]
+   if(!d[key]||d[key]===d.auto?.[key])d[key]=auto[key]
   }
-  d.auto={photo,title:p.title,price:p.price}
+  d.auto=auto
   edit()
-  link.value=l
-  return 'Controleer de gegevens en klik op Wens toevoegen om op te slaan.'
- }catch{return 'Ophalen lukt niet. Vul zelf gegevens in of klik opnieuw op Wens toevoegen om de link te bewaren.'}
+ }
+ apply({title:fallback})
+ link.value=l
+ const p=await api('preview',{link:l}).catch(()=>null)
+ if(!p?.title||/^(?:bol(?:\.com)?|access denied|access blocked|just a moment|captcha|robot check|forbidden|403|404|please wait|attention required|security check|even geduld|error)\b(?:$|[ .!|:…-])/i.test(p.title.trim())&& !/^bol(?:\.com)?\s*[|:-]\s*\w/i.test(p.title)){
+  return 'Naam uit de link gehaald. Controleer de wens en voeg eventueel een prijs of foto toe.'
+ }
+ if(new URL(l).hostname==='www.marktplaats.nl'){
+  p.title=p.title.replace(/ *\(m[0-9]+\).*$/,'')
+  if(/^[0-9.]+ EUR$/.test(p.price))p.price='€ '+Number.parseFloat(p.price).toLocaleString('nl-NL')
+ }
+ const photo=p.photo?await resize(p.photo).catch(()=>null):null
+ apply({photo,title:p.title,price:p.price})
+ return 'Controleer de gegevens en klik op Wens toevoegen om op te slaan.'
 }
 $('#fetcher').onclick=()=>run(()=>lookup(url()))
 link.addEventListener('paste',()=>setTimeout(()=>{
@@ -221,7 +262,7 @@ form.onsubmit=e=>{
   if(current&&current!==checked)return lookup(current)
   while(drafts.length){
    const d=drafts[0],l=url()
-   const title=d.title?.trim()||(l?new URL(l).hostname:'')
+   const title=d.title?.trim()||(l?inferredTitle(l):'')
    if(!title&&!d.photo)return 'Voeg een foto, link of omschrijving toe.'
    await api('add',{title,link:l,price:d.price||'',photo:d.photo?.split(',')[1]})
    drafts.shift();link.value='';checked='';edit()
