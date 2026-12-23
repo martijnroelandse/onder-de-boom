@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Yannicks outfitgenerator · Onder de boom</title>
+<style>
+*{box-sizing:border-box}
+body{display:flex;flex-direction:column;margin:0;height:100vh;height:100dvh;background:#faf5e9;color:#163f35;font:16px/1.5 system-ui}
+header{background:#103e33;padding:0 16px}
+header a{display:inline-flex;align-items:center;min-height:44px;color:#fff7dc;font-weight:600}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+p{padding:0 16px}
+iframe{display:block;width:100%;flex:1;min-height:0;border:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><a id="back" href="../">Terug naar de verlanglijstjes</a></header>
+<main>
+<p id="status" role="status">De outfitgenerator wordt geladen…</p>
+<iframe id="app" title="Yannicks outfitgenerator" referrerpolicy="no-referrer" hidden></iframe>
+</main>
+<script type="module">
+const endpoint = 'https://onder-de-boom-wensen-7k4p.martijn-roelandse.chatgpt.site/family'
+const sessionKey = 'kerst2026'
+const family = location.hash.slice(1)
+const token = sessionStorage.getItem(sessionKey)
+const back = document.querySelector('#back')
+const status = document.querySelector('#status')
+const app = document.querySelector('#app')
+back.href = '../?view=yannick' + location.hash
+
+function signIn() {
+  location.replace('../?view=outfit' + location.hash)
+}
+
+async function loadOutfit() {
+  if (!family) {
+    status.textContent = 'Open de volledige uitnodigingslink van je gezin.'
+    return
+  }
+  if (!token) {
+    signIn()
+    return
+  }
+
+  const request = (action, data = {}) => fetch(endpoint, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({family, token, action, ...data}),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(25000)
+  })
+
+  try {
+    const session = await request('status')
+    if (session.status === 403) {
+      status.textContent = 'Controleer de uitnodigingslink van je gezin.'
+      return
+    }
+    if (!session.ok) throw Error()
+    const {me} = await session.json()
+    const response = me && await request('outfit', {me})
+    if (!me || response.status === 401) {
+      if (sessionStorage.getItem(sessionKey) === token) sessionStorage.removeItem(sessionKey)
+      signIn()
+      return
+    }
+    if (!response.ok) throw Error()
+    // The Worker supplies the trusted app; its own script and embedded photos are self-contained.
+    const html = await response.text()
+    if (!/<head>/i.test(html)) throw Error()
+    app.srcdoc = html.replace(/<head>/i, `$&<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`)
+    app.hidden = false
+    status.hidden = true
+  } catch {
+    status.textContent = 'De outfitgenerator kon niet worden geladen. Probeer de pagina opnieuw te openen.'
+  }
+}
+
+window.addEventListener('pagehide', () => {
+  app.hidden = true
+  app.removeAttribute('srcdoc')
+})
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload()
+})
+loadOutfit()
+</script>
+</body>
+</html>

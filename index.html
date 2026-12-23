@@ -10,6 +10,9 @@
 #people button:hover{background:#aa283a}
 #login{border:none;padding:0}
 #error{color:#aa283a}
+#outfit{display:inline-block;background:#164938;color:white;font-weight:600;
+padding:11px 15px;border-radius:13px;text-decoration:none}
+#outfit:hover,#outfit:focus-visible{background:#aa283a}
 </style>
 <header><strong>✳ Onder de boom</strong><button id=switcher hidden>Wissel van persoon</button></header>
 <main><section><small>✦ &nbsp; KERST MET ONS VIJF</small><h1>Onze verlanglijstjes</h1>
@@ -27,6 +30,7 @@
 <input id=repeat type=password autocomplete=new-password placeholder="Herhaal je wachtwoord">
 <button class=red id=enter></button><button type=button id=back>Andere naam kiezen</button>
 </form><div role=alert id=error></div></article><nav hidden></nav><h2 id=heading></h2>
+<a id=outfit hidden>Open de outfitgenerator</a>
 <form id=wishes hidden>
 <div class=row><input id=link placeholder="Plak een productlink" aria-label="Productlink"><button type=button id=fetcher>Ophalen</button></div>
 <div class=row><button type=button id=gallery>▧ Kies foto’s</button><button type=button id=camera>◎ Maak foto</button></div>
@@ -119,6 +123,7 @@ function render(){
  const mine=owner===me
  for(const b of $('nav').children)b.className=b.textContent===owner?'on':''
  $('#heading').textContent=mine?'Mijn lijstje':'Lijstje van '+owner
+ $('#outfit').hidden=owner!=='Yannick'
  form.hidden=!mine
  const list=$('#list');list.replaceChildren()
  for(const w of items.filter(w=>w.owner===owner)){
@@ -281,7 +286,12 @@ $('#people').replaceChildren(...names.map(name=>el('button',name)))
 for(const name of names){
  $('nav').append(el('button',name,()=>{if(!busy){owner=name;msg.textContent='';render()}}))
 }
-me=owner=status.me
+me=status.me
+const view=new URLSearchParams(location.search).get('view')
+const outfit=$('#outfit')
+outfit.href='yannick/'+location.hash
+owner=view==='yannick'&&names.includes('Yannick')?'Yannick':me
+if(me&&view==='outfit')location.replace(outfit.href)
 if(!me){if(status.registered)identify(status.registered)}
 else{
  $('#choose').hidden=true
