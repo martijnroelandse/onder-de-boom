@@ -72,9 +72,19 @@ async function loadOutfit() {
     if (!response.ok) throw Error()
     // The Worker supplies the trusted app; its own script and embedded photos are self-contained.
     const html = await response.text()
-    if (!/<head>/i.test(html)) throw Error()
-    app.srcdoc = html.replace(/<head>/i, `$&<meta name="referrer" content="no-referrer">
+    if (!/<head>/i.test(html) || !/<\/head>/i.test(html)) throw Error()
+    app.srcdoc = html
+      .replace(/<head>/i, `$&<meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`)
+      .replace(/<\/head>/i, `<style>
+/* Keep faces and groups in frame at every screen size. */
+.hero-photo img,
+.archive-open img,
+.memory img {
+  object-fit: contain;
+  object-position: center !important;
+}
+</style>$&`)
     app.hidden = false
     status.hidden = true
   } catch {
